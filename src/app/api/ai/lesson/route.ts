@@ -2,6 +2,7 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { currentUserId } from "@/lib/session"
 import { aiErrorResponse, generateStructured } from "@/lib/ai/client"
+import { reserveAiCall } from "@/lib/ai/limit"
 import { LESSON_SYSTEM, lessonSchema } from "@/lib/ai/prompts"
 import { unlockedLessonCount } from "@/lib/data/library"
 
@@ -32,6 +33,7 @@ export async function POST(req: Request) {
   })
 
   try {
+    await reserveAiCall(userId)
     const content = await generateStructured({
       system: LESSON_SYSTEM,
       prompt: `Lesson ${lesson.number}: ${lesson.title}

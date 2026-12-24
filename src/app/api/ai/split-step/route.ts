@@ -2,6 +2,7 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { currentUserId } from "@/lib/session"
 import { aiErrorResponse, generateStructured } from "@/lib/ai/client"
+import { reserveAiCall } from "@/lib/ai/limit"
 import { STEP_SPLIT_SYSTEM, stepSplitSchema } from "@/lib/ai/prompts"
 
 export const maxDuration = 60
@@ -29,6 +30,7 @@ export async function POST(req: Request) {
     : ""
 
   try {
+    await reserveAiCall(userId)
     const split = await generateStructured({
       system: STEP_SPLIT_SYSTEM,
       prompt: `Path: ${step.milestone.path.title}

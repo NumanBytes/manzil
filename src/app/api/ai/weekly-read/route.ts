@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { currentUserId } from "@/lib/session"
 import { aiErrorResponse, generateStructured } from "@/lib/ai/client"
+import { reserveAiCall } from "@/lib/ai/limit"
 import { WEEKLY_READ_SYSTEM, weeklyReadSchema } from "@/lib/ai/prompts"
 import { addDays, keyToDate, todayKey } from "@/lib/dates"
 import { pathStats } from "@/lib/pace"
@@ -57,6 +58,7 @@ export async function POST() {
   ].join("\n")
 
   try {
+    await reserveAiCall(userId)
     const read = await generateStructured({
       system: WEEKLY_READ_SYSTEM,
       prompt: `This week's logs:\n${facts}`,

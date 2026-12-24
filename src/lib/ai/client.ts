@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk"
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod"
 import type { z } from "zod"
+import { outputFormat } from "@/lib/ai/output-format"
 
 // Server-side only. The key is read from ANTHROPIC_API_KEY and never reaches the client.
 export const AI_MODEL = "claude-sonnet-5-5"
@@ -14,6 +14,12 @@ export class AIUnavailableError extends Error {
 }
 
 export class AIFailedError extends Error {}
+
+export class AILimitError extends Error {
+  constructor(message = "You've used today's AI calls. They reset at midnight UTC.") {
+    super(message)
+  }
+}
 
 let client: Anthropic | null = null
 function getClient() {
@@ -47,12 +53,17 @@ export async function generateStructured<S extends z.ZodType>({
       fallbacks: [{ model: FALLBACK_MODEL }],
       system,
       messages: [{ role: "user", content: prompt }],
-      output_config: { effort, format: betaZodOutputFormat(schema) },
+      output_config: { effort, format: outputFormat(schema) },
     })
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError) throw new AIUnavailableError("The Anthropic API key on this server was rejected.")
     if (err instanceof Anthropic.RateLimitError) throw new AIFailedError("The AI is busy right now. Try again in a minute.")
     if (err instanceof Anthropic.APIError) throw new AIFailedError(`The AI request failed (${err.status ?? "network"}). Try again.`)
+    // Not an API error: the reply arrived but wasn't the JSON we asked for.
+    if (err instanceof Anthropic.AnthropicError) {
+      console.error(err)
+      throw new AIFailedError("The AI returned something we couldn't read. Try again.")
+    }
     throw err
   }
 
@@ -65,6 +76,7 @@ export async function generateStructured<S extends z.ZodType>({
 /** Map AI errors to an HTTP response for the /api/ai routes. */
 export function aiErrorResponse(err: unknown) {
   if (err instanceof AIUnavailableError) return Response.json({ error: err.message }, { status: 503 })
+  if (err instanceof AILimitError) return Response.json({ error: err.message }, { status: 429 })
   if (err instanceof AIFailedError) return Response.json({ error: err.message }, { status: 502 })
   console.error(err)
   return Response.json({ error: "Something went wrong." }, { status: 500 })

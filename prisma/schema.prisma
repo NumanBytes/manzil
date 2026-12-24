@@ -47,6 +47,7 @@ model User {
   dayActivities  DayActivity[]
   topicReviews   TopicReview[]
   lessonReads    LessonRead[]
+  aiUsage        AiUsage[]
 }
 
 // AUTH.JS ADAPTER (required for Google sign-in through PrismaAdapter)
@@ -345,6 +346,18 @@ model DayActivity {
   solve  Boolean @default(false)
   drill  Boolean @default(false)
   build  Boolean @default(false)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+}
+
+// CLAUDE CALLS PER USER PER UTC DAY (the daily limit)
+model AiUsage {
+  id    String @id @default(cuid())
+  day   String
+  calls Int    @default(0)
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -75,10 +75,13 @@ export async function archivePath(pathId: string) {
   if (!userId) return fail(NOT_SIGNED_IN)
   const path = await ownedPath(userId, pathId)
   if (!path) return fail("Path not found.")
-  await prisma.path.update({ where: { id: pathId }, data: { status: "ARCHIVED", isMain: false } })
-  // Promote the most recent remaining active path, if any.
-  const next = await prisma.path.findFirst({ where: { userId, status: "ACTIVE" }, orderBy: { updatedAt: "desc" } })
-  if (next) await prisma.path.update({ where: { id: next.id }, data: { isMain: true } })
+  await prisma.$transaction(async (tx) => {
+    await tx.path.update({ where: { id: pathId }, data: { status: "ARCHIVED", isMain: false } })
+    // Only when the main path leaves does another take its place; otherwise there would be two.
+    if (!path.isMain) return
+    const next = await tx.path.findFirst({ where: { userId, status: "ACTIVE" }, orderBy: { updatedAt: "desc" } })
+    if (next) await tx.path.update({ where: { id: next.id }, data: { isMain: true } })
+  })
   refresh()
   return { success: true as const }
 }

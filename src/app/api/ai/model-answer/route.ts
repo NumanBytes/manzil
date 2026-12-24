@@ -2,6 +2,7 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { currentUserId } from "@/lib/session"
 import { aiErrorResponse, generateStructured } from "@/lib/ai/client"
+import { reserveAiCall } from "@/lib/ai/limit"
 import { MODEL_ANSWER_SYSTEM, modelAnswerSchema } from "@/lib/ai/prompts"
 
 export const maxDuration = 60
@@ -20,6 +21,7 @@ export async function POST(req: Request) {
   if (topic.modelAnswer) return Response.json({ points: JSON.parse(topic.modelAnswer).points })
 
   try {
+    await reserveAiCall(userId)
     const answer = await generateStructured({
       system: MODEL_ANSWER_SYSTEM,
       prompt: `Track: ${topic.track}\nQuestion: ${topic.prompt}`,

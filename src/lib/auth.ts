@@ -4,6 +4,7 @@ import {prisma} from "@/lib/prisma";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials"
 import { authConfig } from "@/lib/auth.config"
+import { mayCreateAccount } from "@/lib/access"
 import { credentialsSchema } from "@/lib/validations/auth"
 
 import bcrypt from "bcryptjs";
@@ -23,6 +24,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         signIn: "/login",
         error: "/login",
         newUser: "/onboarding",
+    },
+
+    callbacks: {
+        ...authConfig.callbacks,
+        // Google creates the account on first sign-in, so the invitation list is checked here too.
+        async signIn({ user, account }) {
+            if (account?.provider !== "google" || mayCreateAccount(user.email)) return true
+            return !!user.email && !!(await prisma.user.findUnique({ where: { email: user.email }, select: { id: true } }))
+        },
     },
 
     providers: [

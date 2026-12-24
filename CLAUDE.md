@@ -43,7 +43,7 @@ level visible and motivating.
 
 - PostgreSQL on Railway
 - pgvector extension installed manually
-- All tables created via prisma db push
+- Schema changes go through prisma/migrations (`prisma migrate dev`, `pnpm db:migrate` on the server), not `db push`
 
 ## Folder structure
 

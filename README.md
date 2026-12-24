@@ -4,30 +4,22 @@ A personal growth OS for developers. Name the job you want; Manzil draws the pat
 
 ## Setup
 
-1. Install dependencies:
+1. Install dependencies (this also generates the Prisma client):
 
    ```bash
    pnpm install
    ```
 
-2. Create `.env` with:
-
-   | Variable | What it's for |
-   |---|---|
-   | `DATABASE_URL` | PostgreSQL with the `pgvector` extension (Railway, or `docker compose up` locally on port 5433) |
-   | `AUTH_SECRET` | NextAuth secret: `npx auth secret` |
-   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in |
-   | `ANTHROPIC_API_KEY` | Claude, server side only: drawing paths, splitting steps, writing lessons, drill model answers and the weekly read |
+2. Copy `.env.example` to `.env` and fill it in; the file explains each setting. For the database, `docker compose up -d` starts PostgreSQL with pgvector on port 5433.
 
 3. Create the tables and load the catalog (75 problems, 36 drill topics, the 65-lesson syllabus). Both commands are safe to re-run:
 
    ```bash
-   pnpm prisma db push
+   pnpm db:migrate
+   pnpm db:seed
    ```
 
-   ```bash
-   pnpm prisma db seed
-   ```
+   A database made earlier with `prisma db push` already has most of the tables. If it holds nothing you need, start with an empty one instead.
 
 4. Run it:
 
@@ -36,6 +28,18 @@ A personal growth OS for developers. Name the job you want; Manzil draws the pat
    ```
 
 Without `ANTHROPIC_API_KEY` everything except the AI features works; those show "AI isn't set up on this server yet."
+
+## Checks
+
+`pnpm test` (Node's test runner, no database needed), `pnpm lint` and `pnpm exec tsc --noEmit`.
+
+## Changing the schema
+
+Edit `prisma/schema.prisma`, then `pnpm exec prisma migrate dev --name what_changed` and commit the new folder in `prisma/migrations/`. Don't use `db push` on a database you keep: it leaves no record of what changed.
+
+## Who can use it, and what it can cost
+
+Every Claude call is paid for by the server's one key. `ALLOWED_EMAILS` limits who may create an account, and `AI_DAILY_LIMIT` caps each account's calls per UTC day. Set a monthly spend limit in the Anthropic Console as well; that is the only hard stop.
 
 ## How the product works
 

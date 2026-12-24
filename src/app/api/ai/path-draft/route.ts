@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { currentUserId } from "@/lib/session"
 import { aiErrorResponse, generateStructured } from "@/lib/ai/client"
+import { reserveAiCall } from "@/lib/ai/limit"
 import { PATH_DRAFT_SYSTEM, pathDraftSchema } from "@/lib/ai/prompts"
 import { newPathAnswersSchema, weeklyHoursFrom, type NewPathAnswers } from "@/lib/validations/paths"
 
@@ -60,6 +61,7 @@ export async function POST(req: Request) {
   const others = await prisma.path.findMany({ where: { userId, status: "ACTIVE" }, select: { title: true } })
 
   try {
+    await reserveAiCall(userId)
     const draft = await generateStructured({
       system: PATH_DRAFT_SYSTEM,
       prompt: `Draw a path for this developer.\n\n${describeAnswers(answers, weeklyHours, weeksToStart, others.map((o) => o.title))}`,

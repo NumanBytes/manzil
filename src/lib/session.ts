@@ -23,7 +23,8 @@ export const requireUser = cache(async () => {
       dailyHours: true,
     },
   })
-  if (!user) redirect("/login")
+  // A valid cookie for an account that is gone: clear it, or /login and /dashboard redirect forever.
+  if (!user) redirect("/api/session-ended")
   return user
 })
 

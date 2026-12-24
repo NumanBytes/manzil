@@ -86,7 +86,7 @@ export default async function JourneyPage({ searchParams }: { searchParams: Prom
           currentMilestoneIndex: stats.currentMilestoneIndex,
           currentStepId: cur?.step.id ?? null,
           paceWeekly: stats.paceWeekly,
-          paceIsActual: stats.actualWeekly !== null,
+          paceIsActual: !!stats.actualWeekly,
           neededWeekly: stats.neededWeekly,
           landsOn: fmt(stats.landsOn),
           target: fmt(path.targetDate),
