@@ -16,11 +16,17 @@ export const proxy = NextAuth(authConfig).auth((req: AuthRequest) => {
     nextUrl.pathname.startsWith("/signup")
 
   const isPublicRoute = nextUrl.pathname.startsWith("/api/auth") ||
+    nextUrl.pathname === "/api/session-ended" ||
     nextUrl.pathname === "/"
 
   const isOnboarding = nextUrl.pathname.startsWith("/onboarding")
 
   if (isPublicRoute) return NextResponse.next()
+
+  // API callers read JSON and status codes; a redirect to the login page would reach them as HTML.
+  if (nextUrl.pathname.startsWith("/api/")) {
+    return isLoggedIn ? NextResponse.next() : NextResponse.json({ error: "Sign in first." }, { status: 401 })
+  }
 
   if (isLoggedIn && isAuthRoute) {
     return NextResponse.redirect(new URL("/dashboard", nextUrl))

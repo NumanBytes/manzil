@@ -7,8 +7,10 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
+    seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // Migrations need a direct connection. Hosts that pool connections (Neon) give a second URL for it.
+    url: process.env["DIRECT_URL"] || process.env["DATABASE_URL"],
   },
 });

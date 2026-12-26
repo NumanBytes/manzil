@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs"
 import { Prisma } from "@/generated/prisma/client"
 import { prisma } from "@/lib/prisma"
+import { mayCreateAccount } from "@/lib/access"
 import { signupSchema, type SignupInput } from "@/lib/validations/auth"
 
 type SignupResult = { success: true } | { success: false; error: string }
@@ -16,6 +17,9 @@ export async function signup(input: SignupInput): Promise<SignupResult> {
   }
 
   const { name, email, password } = parsed.data
+  if (!mayCreateAccount(email)) {
+    return { success: false, error: "Sign-up is by invitation on this server." }
+  }
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS)
 
   try {

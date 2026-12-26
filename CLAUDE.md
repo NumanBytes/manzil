@@ -14,6 +14,9 @@ level visible and motivating.
 - NextAuth v5 configured with credentials + Google OAuth
 - Middleware created with Edge Runtime split
 - Login page built
+- v3 design implemented (Today, Journey, Practice, Read, Progress, New path)
+- Backend: server actions, Claude API routes (src/app/api/ai), seed catalog,
+  readiness + pace calculations. Mock interviews not built yet.
 
 ## Stack
 
@@ -40,7 +43,7 @@ level visible and motivating.
 
 - PostgreSQL on Railway
 - pgvector extension installed manually
-- All tables created via prisma db push
+- Schema changes go through prisma/migrations (`prisma migrate dev`, `pnpm db:migrate` on the server), not `db push`
 
 ## Folder structure
 
